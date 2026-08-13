@@ -12,6 +12,13 @@ The included effect reproduces the original colour-banding idea by quantizing
 the NV12 luma and chroma bytes to 2–256 levels. It is deliberately small enough
 to be a useful base for new CUDA video effects.
 
+## Create and edit AI video with ManifoldGen
+
+Looking for a complete creative workflow around these low-level video tools?
+[ManifoldGen](https://manifoldgen.com) is an AI video generator and editor for
+cinematic text-to-video, image-to-video, motion, audio, and finishing—all in the
+browser.
+
 ## One-click app.nz install
 
 Click **Deploy to app.nz** above. It selects an RTX 4090 and deploys
