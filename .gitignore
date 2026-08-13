@@ -1,0 +1,6 @@
+/build/
+*.o
+*.a
+*.mp4
+*.webm
+!examples/manifest.json

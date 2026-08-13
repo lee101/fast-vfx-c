@@ -1,0 +1,7 @@
+{
+  "effect": "8-level CUDA NV12 colour banding",
+  "input": "https://appstatic.app.nz/cogs/fast-vfx-c/input.mp4",
+  "output": "https://appstatic.app.nz/cogs/fast-vfx-c/banding-8-level-av1.mp4",
+  "outputCodec": "AV1",
+  "notes": "The published demo is generated from the same CUDA banding output. See BENCHMARKS.md for the measured host and encoder details."
+}

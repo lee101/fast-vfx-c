@@ -1,0 +1,32 @@
+{
+  "inputs": [
+    {
+      "name": "video",
+      "type": "video",
+      "description": "Input video URL or upload",
+      "required": true,
+      "order": 0
+    },
+    {
+      "name": "num_levels",
+      "type": "integer",
+      "description": "Per-channel banding levels",
+      "default": 25,
+      "required": false,
+      "min": 2,
+      "max": 256,
+      "order": 1
+    },
+    {
+      "name": "output_codec",
+      "type": "string",
+      "description": "NVIDIA hardware encoder",
+      "default": "av1_nvenc",
+      "required": false,
+      "choices": ["av1_nvenc", "h264_nvenc"],
+      "order": 2
+    }
+  ],
+  "outputKind": "video",
+  "runtime": "cog"
+}
