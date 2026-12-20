@@ -49,7 +49,7 @@ static int predict(const char *request_json, char *output_path,
     const char *input;
     char codec[32] = "av1_nvenc";
     int levels = 25;
-    int decoded_data_uri = 0;
+    int local_input_copy = 0;
     vfx_metrics metrics = {0};
     (void)userdata;
     if (video == NULL) {
@@ -80,18 +80,33 @@ static int predict(const char *request_json, char *output_path,
             free(video);
             return -1;
         }
-        decoded_data_uri = appnz_data_uri_to_file(video, input_path, error, error_size);
-        if (decoded_data_uri < 0) {
+        local_input_copy = appnz_data_uri_to_file(video, input_path, error, error_size);
+        if (local_input_copy < 0) {
             free(video);
             return -1;
         }
         input = input_path;
     } else if (strncmp(video, "file://", 7) == 0) {
         input = video + 7;
+    } else if (strncmp(video, "http://", 7) == 0 || strncmp(video, "https://", 8) == 0) {
+        /* A local copy is seekable, which is what lets the video be split
+         * across concurrent NVENC sessions. */
+        if (make_temp(input_path, sizeof(input_path), "input", ".bin",
+                      error, error_size) != 0) {
+            free(video);
+            return -1;
+        }
+        if (vfx_fetch_to_file(video, input_path, error, error_size) != 0) {
+            unlink(input_path);
+            free(video);
+            return -1;
+        }
+        local_input_copy = 1;
+        input = input_path;
     }
     if (make_temp(output_path, output_path_size, "output", ".mp4",
                   error, error_size) != 0) {
-        if (decoded_data_uri > 0) unlink(input_path);
+        if (local_input_copy > 0) unlink(input_path);
         free(video);
         return -1;
     }
@@ -99,15 +114,16 @@ static int predict(const char *request_json, char *output_path,
                           error, error_size) != 0) {
         unlink(output_path);
         output_path[0] = '\0';
-        if (decoded_data_uri > 0) unlink(input_path);
+        if (local_input_copy > 0) unlink(input_path);
         free(video);
         return -1;
     }
-    if (decoded_data_uri > 0) unlink(input_path);
-    fprintf(stderr, "prediction: %lu frames %dx%d in %.3fs (%.1f fps), %s, %d levels\n",
+    if (local_input_copy > 0) unlink(input_path);
+    fprintf(stderr, "prediction: %lu frames %dx%d in %.3fs (%.1f fps), %s, %d levels, "
+            "%d sessions, %d chunks\n",
             metrics.frames, metrics.width, metrics.height, metrics.seconds,
             metrics.seconds > 0.0 ? (double)metrics.frames / metrics.seconds : 0.0,
-            codec, levels);
+            codec, levels, metrics.sessions, metrics.chunks);
     *output_mime = "video/mp4";
     free(video);
     return 0;
@@ -117,7 +133,8 @@ static void usage(const char *program) {
     fprintf(stderr,
             "usage:\n"
             "  %s serve [--port 5000]\n"
-            "  %s process INPUT OUTPUT [LEVELS] [av1_nvenc|h264_nvenc]\n",
+            "  %s process INPUT OUTPUT [LEVELS] [av1_nvenc|h264_nvenc]\n"
+            "env: FAST_VFX_SESSIONS=N concurrent NVENC sessions (default 3, 1 = sequential)\n",
             program, program);
 }
 
@@ -136,9 +153,10 @@ int main(int argc, char **argv) {
             fprintf(stderr, "fast-vfx-c: %s\n", error);
             return 1;
         }
-        fprintf(stderr, "%lu frames, %dx%d, %.3fs, %.1f fps\n",
+        fprintf(stderr, "%lu frames, %dx%d, %.3fs, %.1f fps, %d sessions, %d chunks\n",
                 metrics.frames, metrics.width, metrics.height, metrics.seconds,
-                metrics.seconds > 0.0 ? (double)metrics.frames / metrics.seconds : 0.0);
+                metrics.seconds > 0.0 ? (double)metrics.frames / metrics.seconds : 0.0,
+                metrics.sessions, metrics.chunks);
         return 0;
     }
     if (argc == 1 || (argc >= 2 && strcmp(argv[1], "serve") == 0)) {

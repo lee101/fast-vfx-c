@@ -4,3 +4,4 @@
 *.mp4
 *.webm
 !examples/manifest.json
+!docs/media/*.mp4
